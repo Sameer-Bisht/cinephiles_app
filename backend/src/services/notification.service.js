@@ -12,13 +12,27 @@ export const createNotification = async ({
     return null;
   }
 
-  const notification = await Notification.create({
-    recipient: recipientId,
-    actor: actorId,
-    type,
-    entityId,
-    meta,
-  });
+  const notification =
+    type === 'chat_message' && entityId
+      ? await Notification.findOneAndUpdate(
+          { recipient: recipientId, actor: actorId, type: 'chat_message', entityId },
+          {
+            $set: {
+              isRead: false,
+              seenCount: 0,
+              meta,
+              createdAt: new Date(),
+            },
+          },
+          { upsert: true, new: true }
+        )
+      : await Notification.create({
+          recipient: recipientId,
+          actor: actorId,
+          type,
+          entityId,
+          meta,
+        });
 
   const populated = await notification.populate('actor', 'username displayName avatarUrl');
 
@@ -57,6 +71,11 @@ export const getMyNotifications = async (userId, page = 1, limit = 20) => {
 };
 
 export const markNotificationsRead = async (userId) => {
-  await Notification.updateMany({ recipient: userId, isRead: false }, { $set: { isRead: true } });
+  // Remove notifications that were already seen twice, then increment seenCount for the rest
+  await Notification.deleteMany({ recipient: userId, seenCount: { $gte: 2 } });
+  await Notification.updateMany(
+    { recipient: userId },
+    { $set: { isRead: true }, $inc: { seenCount: 1 } }
+  );
   return { unreadCount: 0 };
 };

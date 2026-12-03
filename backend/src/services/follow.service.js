@@ -119,7 +119,7 @@ export const getFollowing = async (username, page = 1, limit = 20, viewerId = nu
   };
 };
 
-export const getMutualFriends = async (userId) => {
+export const getMutualFriends = async (userId, viewerId = null) => {
   const followingEdges = await Follow.find({ follower: userId }).select('following').lean();
   const followingIds = followingEdges.map((e) => e.following);
   if (followingIds.length === 0) return [];
@@ -131,5 +131,12 @@ export const getMutualFriends = async (userId) => {
     .populate('follower', 'username displayName avatarUrl bio')
     .lean();
 
-  return mutualEdges.map((e) => e.follower).filter(Boolean);
+  const rawUsers = mutualEdges.map((e) => e.follower).filter(Boolean);
+  return viewerId ? annotateFollowState(rawUsers, viewerId) : rawUsers;
+};
+
+export const getUserFriends = async (username, viewerId) => {
+  const user = await User.findOne({ username: username.toLowerCase() }).select('_id');
+  if (!user) throw new ApiError(404, 'User not found');
+  return getMutualFriends(user._id, viewerId);
 };

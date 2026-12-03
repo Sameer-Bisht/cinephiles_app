@@ -14,7 +14,7 @@ const notificationSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ['follow', 'review_like', 'review_comment', 'chat_request'],
+      enum: ['follow', 'review_like', 'review_comment', 'chat_request', 'chat_message'],
       required: true,
     },
     entityId: {
@@ -28,6 +28,11 @@ const notificationSchema = new mongoose.Schema(
     isRead: {
       type: Boolean,
       default: false,
+    },
+    seenCount: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
     createdAt: {
       type: Date,

@@ -152,6 +152,11 @@ export function CommunityPage() {
                   ? 'Movie Industry News'
                   : 'For You'}
             </h1>
+            {feedTab === 'following' && (
+              <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-0.5 text-[11px] font-medium text-zinc-400">
+                Last 2 days
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/70 p-1 text-xs">
@@ -203,8 +208,8 @@ export function CommunityPage() {
             </div>
           ) : feedItems.length === 0 ? (
             <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 text-center text-sm text-zinc-400">
-              Your feed is quiet. Search for cinephiles on the right and follow them to see their
-              latest logs and verdicts here!
+              No activity from people you follow in the last 2 days. Search for cinephiles on the
+              right or check out Industry News!
             </div>
           ) : (
             <div className="space-y-4">

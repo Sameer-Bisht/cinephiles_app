@@ -231,11 +231,15 @@ export const getFollowingFeed = async (userId, { cursor = null, limit = 15 } = {
     return { results: [], nextCursor: null };
   }
 
-  const query = { user: { $in: followingIds } };
+  const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+  const query = {
+    user: { $in: followingIds },
+    createdAt: { $gte: twoDaysAgo },
+  };
   if (cursor) {
     const cursorDate = new Date(cursor);
     if (!Number.isNaN(cursorDate.getTime())) {
-      query.createdAt = { $lt: cursorDate };
+      query.createdAt = { $gte: twoDaysAgo, $lt: cursorDate };
     }
   }
 

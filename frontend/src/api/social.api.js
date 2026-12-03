@@ -43,6 +43,10 @@ export const socialApi = {
     const { data } = await api.get('/users/me/friends');
     return data.data.friends;
   },
+  getUserFriends: async (username) => {
+    const { data } = await api.get(`/users/${username}/friends`);
+    return data.data.friends;
+  },
   getFeed: async (cursor = null) => {
     const { data } = await api.get('/reviews/feed', {
       params: cursor ? { cursor } : {},

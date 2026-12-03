@@ -25,5 +25,6 @@ router.post('/:username/follow', followController.follow);
 router.delete('/:username/follow', followController.unfollow);
 router.get('/:username/followers', followController.getFollowers);
 router.get('/:username/following', followController.getFollowing);
+router.get('/:username/friends', followController.getUserFriends);
 
 export default router;

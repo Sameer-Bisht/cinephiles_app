@@ -4,6 +4,7 @@ import { env } from '../config/env.js';
 import { User } from '../models/User.js';
 import { Conversation } from '../models/Conversation.js';
 import * as chatService from '../services/chat.service.js';
+import { createNotification } from '../services/notification.service.js';
 import { corsOrigin } from '../config/cors.js';
 let ioInstance = null;
 
@@ -70,6 +71,18 @@ export const initSocket = (httpServer) => {
           conversationId,
           message,
         });
+
+        try {
+          await createNotification({
+            recipientId: otherUserId,
+            actorId: socket.user._id,
+            type: 'chat_message',
+            entityId: conversationId,
+            meta: { username: socket.user.username },
+          });
+        } catch (notifErr) {
+          console.error('Chat notification error:', notifErr.message);
+        }
 
         if (typeof callback === 'function') {
           callback({ ok: true, message });

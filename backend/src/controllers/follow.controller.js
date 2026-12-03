@@ -38,3 +38,8 @@ export const getFriends = asyncHandler(async (req, res) => {
   const friends = await followService.getMutualFriends(req.user._id);
   return res.status(200).json(new ApiResponse(200, { friends }, 'Friends fetched'));
 });
+
+export const getUserFriends = asyncHandler(async (req, res) => {
+  const friends = await followService.getUserFriends(req.params.username, req.user._id);
+  return res.status(200).json(new ApiResponse(200, { friends }, 'User friends fetched'));
+});

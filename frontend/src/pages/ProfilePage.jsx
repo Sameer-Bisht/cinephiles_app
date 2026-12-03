@@ -68,6 +68,12 @@ export function ProfilePage() {
     enabled: activeTab === 'following',
   });
 
+  const friendsQuery = useQuery({
+    queryKey: ['profile', username, 'friends'],
+    queryFn: () => socialApi.getUserFriends(username),
+    enabled: activeTab === 'friends',
+  });
+
   const followRowMutation = useMutation({
     mutationFn: ({ targetUsername, currentlyFollowing }) =>
       currentlyFollowing ? socialApi.unfollow(targetUsername) : socialApi.follow(targetUsername),
@@ -75,6 +81,7 @@ export function ProfilePage() {
       queryClient.invalidateQueries({ queryKey: ['profile', username] });
       queryClient.invalidateQueries({ queryKey: ['profile', username, 'followers'] });
       queryClient.invalidateQueries({ queryKey: ['profile', username, 'following'] });
+      queryClient.invalidateQueries({ queryKey: ['profile', username, 'friends'] });
       queryClient.invalidateQueries({ queryKey: ['friends'] });
       queryClient.invalidateQueries({ queryKey: ['feed'] });
     },
@@ -302,6 +309,18 @@ export function ProfilePage() {
           }`}
         >
           Following ({profileUser.followingCount})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('friends')}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition ${
+            activeTab === 'friends'
+              ? 'bg-teal-600 text-white'
+              : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'
+          }`}
+        >
+          <Users className="h-3.5 w-3.5" />
+          Friends
         </button>
       </div>
 
@@ -533,6 +552,85 @@ export function ProfilePage() {
           <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-3">
             {listsQuery.data?.map((list) => (
               <ListCard key={list._id} list={list} />
+            ))}
+          </div>
+        )
+      ) : activeTab === 'friends' ? (
+        friendsQuery.isLoading ? (
+          <div className="space-y-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="h-16 animate-pulse rounded-2xl bg-zinc-900" />
+            ))}
+          </div>
+        ) : (friendsQuery.data || []).length === 0 ? (
+          <p className="text-sm text-zinc-400">
+            No mutual friends yet. When two users follow each other, they appear here.
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {friendsQuery.data.map((u) => (
+              <div
+                key={u._id}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-800/80 bg-zinc-900/40 p-4"
+              >
+                <Link to={`/u/${u.username}`} className="flex min-w-0 items-center gap-3">
+                  {u.avatarUrl ? (
+                    <img
+                      src={u.avatarUrl}
+                      alt={u.displayName}
+                      className="h-11 w-11 shrink-0 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-zinc-400">
+                      <UserIcon className="h-5 w-5" />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-white">
+                      {u.displayName || u.username}
+                    </p>
+                    <p className="truncate text-xs text-zinc-400">@{u.username}</p>
+                  </div>
+                </Link>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  {relationship.isSelf && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        chatApi.startConversation(u.username).then((conv) => navigate(`/chat?c=${conv._id}`))
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800"
+                    >
+                      <MessageSquare className="h-3.5 w-3.5" />
+                      Message
+                    </button>
+                  )}
+                  {!u.isSelf && (
+                    <button
+                      type="button"
+                      disabled={followRowMutation.isPending}
+                      onClick={() =>
+                        followRowMutation.mutate({
+                          targetUsername: u.username,
+                          currentlyFollowing: u.isFollowingByMe,
+                        })
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${
+                        u.isFollowingByMe
+                          ? 'border border-zinc-700 bg-zinc-950 text-zinc-200 hover:border-rose-500/50 hover:text-rose-300'
+                          : 'bg-teal-600 text-white hover:bg-teal-500'
+                      }`}
+                    >
+                      {followRowMutation.isPending &&
+                        followRowMutation.variables?.targetUsername === u.username && (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        )}
+                      {u.isFollowingByMe ? 'Following' : 'Follow'}
+                    </button>
+                  )}
+                </div>
+              </div>
             ))}
           </div>
         )
