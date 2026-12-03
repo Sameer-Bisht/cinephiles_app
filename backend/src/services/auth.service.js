@@ -121,7 +121,7 @@ export const refreshCookieOptions = {
   httpOnly: true,
   secure: env.NODE_ENV === 'production',
   sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
-  maxAge: 7 * 24 * 60 * 60 * 1000, // keep in sync with JWT_REFRESH_EXPIRES_IN
+  maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
   partitioned: true,
   path: '/',
 };

@@ -29,23 +29,39 @@ const queryClient = new QueryClient({
 });
 
 function SessionBootstrap({ children }) {
-  const { setSession, clearSession, accessToken } = useAuthStore();
+  const { setSession, clearSession, setAuthChecking, accessToken } = useAuthStore();
   const { connect, disconnect } = useSocketStore();
 
   useEffect(() => {
     let active = true;
-    authApi
-      .refresh()
-      .then(({ user, accessToken: token }) => {
+
+    const bootstrap = async (attempt = 0) => {
+      try {
+        const { user, accessToken: token } = await authApi.refresh();
         if (active) setSession(user, token);
-      })
-      .catch(() => {
-        if (active) clearSession();
-      });
+      } catch (err) {
+        if (!active) return;
+        const status = err?.response?.status;
+        // Transient network / Render cold-start 5xx: retry without wiping stored refresh token
+        if ((!status || status >= 500) && attempt < 2) {
+          setTimeout(() => {
+            if (active) bootstrap(attempt + 1);
+          }, 2500);
+          return;
+        }
+        if (status === 401) {
+          clearSession();
+        } else {
+          setAuthChecking(false);
+        }
+      }
+    };
+
+    bootstrap();
     return () => {
       active = false;
     };
-  }, [setSession, clearSession]);
+  }, [setSession, clearSession, setAuthChecking]);
 
   useEffect(() => {
     if (accessToken) {
